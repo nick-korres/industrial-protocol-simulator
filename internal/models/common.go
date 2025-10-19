@@ -1,0 +1,32 @@
+package models
+
+import "time"
+
+// ProtocolType represents the industrial protocol type
+type ProtocolType string
+
+const (
+	ProtocolModbus ProtocolType = "modbus"
+	ProtocolOPCUA  ProtocolType = "opcua"
+	ProtocolIEC104 ProtocolType = "iec104"
+)
+
+// MachineStatus represents the current state of a machine
+type MachineStatus string
+
+const (
+	StatusStopped MachineStatus = "stopped"
+	StatusRunning MachineStatus = "running"
+	StatusError   MachineStatus = "error"
+)
+
+// Machine represents a simulated industrial device (protocol-agnostic metadata)
+type Machine struct {
+	ID        string        `json:"id"`
+	Name      string        `json:"name"`
+	Type      ProtocolType  `json:"type"`
+	Port      int           `json:"port"`
+	Status    MachineStatus `json:"status"`
+	CreatedAt time.Time     `json:"created_at"`
+	UpdatedAt time.Time     `json:"updated_at"`
+}
