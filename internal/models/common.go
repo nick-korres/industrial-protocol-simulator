@@ -30,3 +30,9 @@ type Machine struct {
 	CreatedAt time.Time     `json:"created_at"`
 	UpdatedAt time.Time     `json:"updated_at"`
 }
+
+// BaseMachineRequest contains common fields for all machine creation requests
+type BaseMachineRequest struct {
+	Name string `json:"name" binding:"required"`
+	Port int    `json:"port" binding:"required,min=1,max=65535"`
+}
