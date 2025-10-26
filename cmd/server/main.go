@@ -1,7 +1,13 @@
 package main
 
 import (
+	"context"
 	"log"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
 
 	"github.com/nick-korres/industrial-protocol-simulator/internal/api"
 )
@@ -9,12 +15,52 @@ import (
 func main() {
 	log.Println("Industrial Protocol Simulator starting...")
 
+	// Create data directory if it doesn't exist
+	if err := os.MkdirAll("./data", 0755); err != nil {
+		log.Fatalf("Failed to create data directory: %v", err)
+	}
+
+	// Initialize API dependencies (storage, server managers)
+	if err := api.Initialize("./data/simulator.db"); err != nil {
+		log.Fatalf("Failed to initialize: %v", err)
+	}
+
 	// Setup API router
 	router := api.SetupRouter()
 
-	// Start server
-	log.Println("Starting API server on :8080")
-	if err := router.Run(":8080"); err != nil {
-		log.Fatalf("Failed to start server: %v", err)
+	// Create HTTP server
+	srv := &http.Server{
+		Addr:    ":8080",
+		Handler: router,
 	}
+
+	// Start server in goroutine
+	go func() {
+		log.Println("Starting API server on :8080")
+		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			log.Fatalf("Failed to start server: %v", err)
+		}
+	}()
+
+	// Wait for interrupt signal (Ctrl+C)
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, os.Interrupt, syscall.SIGTERM)
+	<-quit
+
+	log.Println("Shutting down gracefully...")
+
+	// Shutdown API (stop protocol servers, close database)
+	if err := api.Shutdown(); err != nil {
+		log.Printf("Error during shutdown: %v", err)
+	}
+
+	// Shutdown HTTP server with 5 second timeout
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	if err := srv.Shutdown(ctx); err != nil {
+		log.Printf("Server forced to shutdown: %v", err)
+	}
+
+	log.Println("Server stopped")
 }
