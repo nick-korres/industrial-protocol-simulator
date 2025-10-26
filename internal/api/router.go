@@ -1,0 +1,41 @@
+package api
+
+import "github.com/gin-gonic/gin"
+
+// SetupRouter creates and configures the API router
+func SetupRouter() *gin.Engine {
+	router := gin.Default()
+
+	// API v1 routes
+	v1 := router.Group("/api/v1")
+	{
+		// Modbus routes
+		modbus := v1.Group("/modbus")
+		{
+			modbus.POST("/machines", createModbusMachine)
+			modbus.GET("/machines", listModbusMachines)
+			modbus.GET("/machines/:id", getModbusMachine)
+			modbus.PATCH("/machines/:id", updateModbusMachine)
+			modbus.DELETE("/machines/:id", deleteModbusMachine)
+		}
+
+		// OPC UA routes (placeholder for future implementation)
+		opcua := v1.Group("/opcua")
+		{
+			opcua.POST("/machines", notImplemented)
+		}
+
+		// IEC 104 routes (placeholder for future implementation)
+		iec104 := v1.Group("/iec104")
+		{
+			iec104.POST("/machines", notImplemented)
+		}
+	}
+
+	return router
+}
+
+// notImplemented returns a 501 Not Implemented response
+func notImplemented(c *gin.Context) {
+	c.JSON(501, gin.H{"error": "Not implemented yet"})
+}
