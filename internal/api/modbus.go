@@ -1,11 +1,48 @@
 package api
 
 import (
+	"fmt"
+	"log"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"github.com/nick-korres/industrial-protocol-simulator/internal/models"
+	modbusprotocol "github.com/nick-korres/industrial-protocol-simulator/internal/protocols/modbus"
+	"github.com/nick-korres/industrial-protocol-simulator/internal/storage"
 )
+
+var (
+	store         *storage.SQLiteStore
+	modbusManager *modbusprotocol.ServerManager
+)
+
+// Initialize initializes the API dependencies
+func Initialize(dbPath string) error {
+	var err error
+	store, err = storage.NewSQLiteStore(dbPath)
+	if err != nil {
+		return fmt.Errorf("failed to initialize storage: %w", err)
+	}
+
+	modbusManager = modbusprotocol.NewServerManager()
+	return nil
+}
+
+// Shutdown gracefully shuts down all services
+func Shutdown() error {
+	// Stop all running Modbus servers
+	machines, err := store.ListMachines("")
+	if err == nil {
+		for _, machine := range machines {
+			if machine.Type == models.ProtocolModbus && machine.Status == models.StatusRunning {
+				modbusManager.StopServer(machine.ID)
+			}
+		}
+	}
+
+	// Close database connection
+	return store.Close()
+}
 
 // createModbusMachine handles POST /api/v1/modbus/machines
 func createModbusMachine(c *gin.Context) {
@@ -17,13 +54,44 @@ func createModbusMachine(c *gin.Context) {
 		return
 	}
 
-	// TODO: Create machine in storage
-	// TODO: Start Modbus server if needed
+	// Find available port (uses requested port or finds next available)
+	availablePort, err := modbusprotocol.FindAvailablePort(req.Port)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": fmt.Sprintf("no available port: %v", err)})
+		return
+	}
 
-	c.JSON(http.StatusCreated, gin.H{
-		"message": "Modbus machine created",
-		"request": req,
-	})
+	// Update request with the actual port we'll use
+	req.Port = availablePort
+
+	// Create machine in storage
+	machine := &models.Machine{
+		Name: req.Name,
+		Type: models.ProtocolModbus,
+		Port: availablePort,
+	}
+
+	createdMachine, err := store.CreateMachine(machine, req)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	// Start Modbus server
+	if err := modbusManager.CreateServer(createdMachine.ID, req); err != nil {
+		// Rollback: delete machine from storage
+		store.DeleteMachine(createdMachine.ID)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": fmt.Sprintf("failed to start server: %v", err)})
+		return
+	}
+
+	// Update machine status to running
+	store.UpdateMachineStatus(createdMachine.ID, models.StatusRunning)
+	createdMachine.Status = models.StatusRunning // Update in-memory copy for response
+
+	log.Printf("Created Modbus machine '%s' (ID: %s) on port %d", createdMachine.Name, createdMachine.ID, createdMachine.Port)
+
+	c.JSON(http.StatusCreated, createdMachine)
 }
 
 // listModbusMachines handles GET /api/v1/modbus/machines
