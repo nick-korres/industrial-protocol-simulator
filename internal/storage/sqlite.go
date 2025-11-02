@@ -221,6 +221,51 @@ func (s *SQLiteStore) UpdateMachinePort(id string, port int) error {
 	return nil
 }
 
+// UpdateMachineName updates the name of a machine
+func (s *SQLiteStore) UpdateMachineName(id string, name string) error {
+	query := `UPDATE machines SET name = ?, updated_at = ? WHERE id = ?`
+
+	result, err := s.db.Exec(query, name, time.Now(), id)
+	if err != nil {
+		return fmt.Errorf("failed to update name: %w", err)
+	}
+
+	rows, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if rows == 0 {
+		return fmt.Errorf("machine not found: %s", id)
+	}
+
+	return nil
+}
+
+// UpdateMachineConfig updates the protocol-specific config for a machine
+func (s *SQLiteStore) UpdateMachineConfig(id string, config interface{}) error {
+	configJSON, err := json.Marshal(config)
+	if err != nil {
+		return fmt.Errorf("failed to marshal config: %w", err)
+	}
+
+	query := `UPDATE machines SET config = ?, updated_at = ? WHERE id = ?`
+
+	result, err := s.db.Exec(query, string(configJSON), time.Now(), id)
+	if err != nil {
+		return fmt.Errorf("failed to update config: %w", err)
+	}
+
+	rows, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if rows == 0 {
+		return fmt.Errorf("machine not found: %s", id)
+	}
+
+	return nil
+}
+
 // DeleteMachine removes a machine
 func (s *SQLiteStore) DeleteMachine(id string) error {
 	query := `DELETE FROM machines WHERE id = ?`

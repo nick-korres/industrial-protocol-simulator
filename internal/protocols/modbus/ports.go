@@ -14,38 +14,27 @@ const (
 	PortSearchEnd = 600
 )
 
-// FindAvailablePort returns an available port, starting from the given port or default
-// If requestedPort is 0, starts from DefaultModbusPort (502)
+// FindAvailablePort returns an available port based on the request
+// If requestedPort is 0 (not specified), searches for next available port starting from DefaultModbusPort (502)
 // If requestedPort is specified and available, returns it
-// Otherwise searches for next available port
+// If requestedPort is specified but NOT available, returns an error (does not auto-assign)
 func FindAvailablePort(requestedPort int) (int, error) {
-	// If no port specified, start from default
+	// If no port specified, search for next available starting from default
 	if requestedPort == 0 {
-		requestedPort = DefaultModbusPort
-	}
-
-	// Try the requested port first
-	if isPortAvailable(requestedPort) {
-		return requestedPort, nil
-	}
-
-	// If requested port is taken, search for next available
-	for port := requestedPort + 1; port <= PortSearchEnd; port++ {
-		if isPortAvailable(port) {
-			return port, nil
-		}
-	}
-
-	// Also try from start if we haven't checked there yet
-	if requestedPort > PortSearchStart {
-		for port := PortSearchStart; port < requestedPort; port++ {
+		for port := PortSearchStart; port <= PortSearchEnd; port++ {
 			if isPortAvailable(port) {
 				return port, nil
 			}
 		}
+		return 0, fmt.Errorf("no available ports found in range %d-%d", PortSearchStart, PortSearchEnd)
 	}
 
-	return 0, fmt.Errorf("no available ports found in range %d-%d", PortSearchStart, PortSearchEnd)
+	// Port was explicitly requested - only use that port, fail if unavailable
+	if isPortAvailable(requestedPort) {
+		return requestedPort, nil
+	}
+
+	return 0, fmt.Errorf("requested port %d is not available leave undefined to use next available", requestedPort)
 }
 
 // isPortAvailable checks if a port is available by attempting to listen on it

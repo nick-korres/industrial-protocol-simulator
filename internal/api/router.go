@@ -17,6 +17,11 @@ func SetupRouter() *gin.Engine {
 			modbus.GET("/machines/:id", getModbusMachine)
 			modbus.PATCH("/machines/:id", updateModbusMachine)
 			modbus.DELETE("/machines/:id", deleteModbusMachine)
+
+			// Register configuration routes
+			modbus.GET("/machines/:id/registers", getModbusRegisters)
+			modbus.POST("/machines/:id/registers", addModbusRegisters)
+			modbus.DELETE("/machines/:id/registers/:register_type/:address", deleteModbusRegister)
 		}
 
 		// OPC UA routes (placeholder for future implementation)

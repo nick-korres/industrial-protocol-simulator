@@ -2,6 +2,7 @@ package modbus
 
 import (
 	"fmt"
+	"log"
 	"sync"
 
 	"github.com/nick-korres/industrial-protocol-simulator/internal/models"
@@ -10,8 +11,9 @@ import (
 
 // ServerManager manages Modbus server instances
 type ServerManager struct {
-	servers map[string]*mbserver.Server // machineID -> server instance
-	mu      sync.RWMutex
+	servers       map[string]*mbserver.Server // machineID -> server instance
+	mu            sync.RWMutex
+	errorCallback func(machineID string, err error) // Callback for server errors
 }
 
 // NewServerManager creates a new Modbus server manager
@@ -19,6 +21,13 @@ func NewServerManager() *ServerManager {
 	return &ServerManager{
 		servers: make(map[string]*mbserver.Server),
 	}
+}
+
+// SetErrorCallback sets a callback function to handle server errors
+func (m *ServerManager) SetErrorCallback(callback func(machineID string, err error)) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.errorCallback = callback
 }
 
 // CreateServer creates and starts a Modbus server for a machine
@@ -36,7 +45,7 @@ func (m *ServerManager) CreateServer(machineID string, config models.CreateModbu
 
 	// Initialize registers from configuration
 	for _, reg := range config.Registers {
-		if err := setRegisterValue(server, reg); err != nil {
+		if err := SetRegisterValue(server, reg); err != nil {
 			return fmt.Errorf("failed to set register: %w", err)
 		}
 	}
@@ -45,8 +54,16 @@ func (m *ServerManager) CreateServer(machineID string, config models.CreateModbu
 	address := fmt.Sprintf(":%d", config.Port)
 	go func() {
 		if err := server.ListenTCP(address); err != nil {
-			// TODO: Better error handling - log this error
-			fmt.Printf("Modbus server error for machine %s: %v\n", machineID, err)
+			log.Printf("Modbus server error for machine %s: %v", machineID, err)
+
+			// Call error callback if set
+			m.mu.RLock()
+			callback := m.errorCallback
+			m.mu.RUnlock()
+
+			if callback != nil {
+				callback(machineID, err)
+			}
 		}
 	}()
 
@@ -88,8 +105,8 @@ func (m *ServerManager) GetServer(machineID string) (*mbserver.Server, error) {
 	return server, nil
 }
 
-// setRegisterValue initializes a register with its configured value
-func setRegisterValue(server *mbserver.Server, reg models.ModbusRegister) error {
+// SetRegisterValue initializes a register with its configured value
+func SetRegisterValue(server *mbserver.Server, reg models.ModbusRegister) error {
 	switch reg.RegisterType {
 	case models.ModbusCoil, models.ModbusDiscreteInput:
 		// Bool value for coils/discrete inputs
