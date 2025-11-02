@@ -38,3 +38,14 @@ func loadModbusConfig(c *gin.Context, machineID string) *models.CreateModbusMach
 	}
 	return &config
 }
+
+// loadOPCUAConfig loads the OPC UA configuration for a machine
+// Returns the config if successful, or nil if loading failed (error response already sent to client)
+func loadOPCUAConfig(c *gin.Context, machineID string) *models.CreateOPCUAMachineRequest {
+	var config models.CreateOPCUAMachineRequest
+	if err := store.GetMachineConfig(machineID, &config); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to load machine config"})
+		return nil
+	}
+	return &config
+}

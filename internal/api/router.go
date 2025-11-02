@@ -24,10 +24,19 @@ func SetupRouter() *gin.Engine {
 			modbus.DELETE("/machines/:id/registers/:register_type/:address", deleteModbusRegister)
 		}
 
-		// OPC UA routes (placeholder for future implementation)
+		// OPC UA routes
 		opcua := v1.Group("/opcua")
 		{
-			opcua.POST("/machines", notImplemented)
+			opcua.POST("/machines", createOPCUAMachine)
+			opcua.GET("/machines", listOPCUAMachines)
+			opcua.GET("/machines/:id", getOPCUAMachine)
+			opcua.PATCH("/machines/:id", updateOPCUAMachine)
+			opcua.DELETE("/machines/:id", deleteOPCUAMachine)
+
+			// Node configuration routes
+			opcua.GET("/machines/:id/nodes", getOPCUANodes)
+			opcua.POST("/machines/:id/nodes", addOPCUANodes)
+			opcua.DELETE("/machines/:id/nodes/:node_id", deleteOPCUANode)
 		}
 
 		// IEC 104 routes (placeholder for future implementation)

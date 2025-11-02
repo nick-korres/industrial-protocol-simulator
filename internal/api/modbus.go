@@ -8,71 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/nick-korres/industrial-protocol-simulator/internal/models"
 	modbusprotocol "github.com/nick-korres/industrial-protocol-simulator/internal/protocols/modbus"
-	"github.com/nick-korres/industrial-protocol-simulator/internal/storage"
 )
-
-var (
-	store         *storage.SQLiteStore
-	modbusManager *modbusprotocol.ServerManager
-)
-
-// Initialize initializes the API dependencies
-func Initialize(dbPath string) error {
-	var err error
-	store, err = storage.NewSQLiteStore(dbPath)
-	if err != nil {
-		return fmt.Errorf("failed to initialize storage: %w", err)
-	}
-
-	modbusManager = modbusprotocol.NewServerManager()
-
-	// Set error callback to update machine status on server failures
-	modbusManager.SetErrorCallback(func(machineID string, err error) {
-		log.Printf("Server failed for machine %s, updating status to error", machineID)
-		store.UpdateMachineStatus(machineID, models.StatusError)
-	})
-
-	// Load and restart previously running machines
-	machines, err := store.ListMachines(models.ProtocolModbus)
-	if err != nil {
-		log.Printf("Warning: Failed to load existing machines: %v", err)
-	} else {
-		for _, machine := range machines {
-			if machine.Status == models.StatusRunning {
-				var config models.CreateModbusMachineRequest
-				if err := store.GetMachineConfig(machine.ID, &config); err != nil {
-					log.Printf("Warning: Failed to load config for machine %s: %v", machine.ID, err)
-					continue
-				}
-				config.Port = machine.Port
-				if err := modbusManager.CreateServer(machine.ID, config); err != nil {
-					log.Printf("Warning: Failed to restart machine %s: %v", machine.ID, err)
-					store.UpdateMachineStatus(machine.ID, models.StatusError)
-				} else {
-					log.Printf("Restored Modbus machine '%s' (ID: %s) on port %d", machine.Name, machine.ID, machine.Port)
-				}
-			}
-		}
-	}
-
-	return nil
-}
-
-// Shutdown gracefully shuts down all services
-func Shutdown() error {
-	// Stop all running Modbus servers
-	machines, err := store.ListMachines("")
-	if err == nil {
-		for _, machine := range machines {
-			if machine.Type == models.ProtocolModbus && machine.Status == models.StatusRunning {
-				modbusManager.StopServer(machine.ID)
-			}
-		}
-	}
-
-	// Close database connection
-	return store.Close()
-}
 
 // validateRegisterAddresses checks for duplicate addresses within the same register type
 func validateRegisterAddresses(registers []models.ModbusRegister) error {
