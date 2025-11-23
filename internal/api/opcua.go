@@ -10,6 +10,20 @@ import (
 	opcuaprotocol "github.com/nick-korres/industrial-protocol-simulator/internal/protocols/opcua"
 )
 
+// OPCUAMachineResponse extends Machine with OPC UA specific fields
+type OPCUAMachineResponse struct {
+	*models.Machine
+	EndpointURL string `json:"endpoint_url"`
+}
+
+// buildOPCUAMachineResponse creates a response with endpoint URL
+func buildOPCUAMachineResponse(machine *models.Machine) OPCUAMachineResponse {
+	return OPCUAMachineResponse{
+		Machine:     machine,
+		EndpointURL: fmt.Sprintf("opc.tcp://localhost:%d", machine.Port),
+	}
+}
+
 // validateNodeIDs checks for duplicate node IDs
 func validateNodeIDs(nodes []models.OPCUANode) error {
 	seen := make(map[string]bool)
@@ -76,7 +90,7 @@ func createOPCUAMachine(c *gin.Context) {
 
 	log.Printf("Created and started OPC UA machine '%s' (ID: %s) on port %d", createdMachine.Name, createdMachine.ID, createdMachine.Port)
 
-	c.JSON(http.StatusCreated, createdMachine)
+	c.JSON(http.StatusCreated, buildOPCUAMachineResponse(createdMachine))
 }
 
 // listOPCUAMachines handles GET /api/v1/opcua/machines
@@ -87,8 +101,14 @@ func listOPCUAMachines(c *gin.Context) {
 		return
 	}
 
+	// Build response with endpoint URLs
+	responses := make([]OPCUAMachineResponse, len(machines))
+	for i, machine := range machines {
+		responses[i] = buildOPCUAMachineResponse(machine)
+	}
+
 	c.JSON(http.StatusOK, gin.H{
-		"machines": machines,
+		"machines": responses,
 	})
 }
 
@@ -99,7 +119,7 @@ func getOPCUAMachine(c *gin.Context) {
 		return // Error already sent to client
 	}
 
-	c.JSON(http.StatusOK, machine)
+	c.JSON(http.StatusOK, buildOPCUAMachineResponse(machine))
 }
 
 // updateOPCUAMachine handles PATCH /api/v1/opcua/machines/:id
@@ -169,7 +189,7 @@ func updateOPCUAMachine(c *gin.Context) {
 		log.Printf("Updated OPC UA machine '%s' name (ID: %s)", machine.Name, machine.ID)
 	}
 
-	c.JSON(http.StatusOK, machine)
+	c.JSON(http.StatusOK, buildOPCUAMachineResponse(machine))
 }
 
 // deleteOPCUAMachine handles DELETE /api/v1/opcua/machines/:id
