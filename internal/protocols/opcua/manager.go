@@ -146,9 +146,9 @@ func (m *ServerManager) CreateServer(machineID string, config models.CreateOPCUA
 		"./data/pki/server.crt",
 		"./data/pki/server.key",
 		endpoint,
-		server.WithAnonymousIdentity(true),       // Allow anonymous access
-		server.WithSecurityPolicyNone(true),      // No security policy
-		server.WithInsecureSkipVerify(),          // Skip certificate verification
+		server.WithAnonymousIdentity(true),  // Allow anonymous access
+		server.WithSecurityPolicyNone(true), // No security policy
+		server.WithInsecureSkipVerify(),     // Skip certificate verification
 	)
 
 	if err != nil {
@@ -256,11 +256,11 @@ func (m *ServerManager) addNodesToServer(srv *server.Server, nm *server.Namespac
 		case models.OPCUANodeClassObject:
 			// Create object node with reference to parent
 			objNode := server.NewObjectNode(
-				srv,
-				nodeID,
-				ua.NewQualifiedName(nsIndex, node.BrowseName),
-				ua.NewLocalizedText("", node.BrowseName),
-				ua.NewLocalizedText("", ""),
+				srv,    // server instance
+				nodeID, // node ID
+				ua.NewQualifiedName(nsIndex, node.BrowseName), // browse name
+				ua.NewLocalizedText(node.BrowseName, "en"),    // display name
+				ua.NewLocalizedText(node.BrowseName, "en"),    // description
 				nil, // rolePermissions
 				[]ua.Reference{
 					{
@@ -293,8 +293,8 @@ func (m *ServerManager) addNodesToServer(srv *server.Server, nm *server.Namespac
 				srv,
 				nodeID,
 				ua.NewQualifiedName(nsIndex, node.BrowseName),
-				ua.NewLocalizedText("", node.BrowseName),
-				ua.NewLocalizedText("", ""),
+				ua.NewLocalizedText(node.BrowseName, "en"),
+				ua.NewLocalizedText(node.BrowseName, "en"),
 				nil, // rolePermissions
 				[]ua.Reference{
 					{
@@ -311,11 +311,11 @@ func (m *ServerManager) addNodesToServer(srv *server.Server, nm *server.Namespac
 				value,
 				dataTypeID,
 				ua.ValueRankScalar,
-				nil,                                                   // arrayDimensions
+				nil, // arrayDimensions
 				ua.AccessLevelsCurrentRead|ua.AccessLevelsCurrentWrite, // read/write access
-				0,                                                      // minimumSamplingInterval
-				false,                                                  // historizing
-				nil,                                                    // historian
+				0,     // minimumSamplingInterval
+				false, // historizing
+				nil,   // historian
 			)
 
 			if err := nm.AddNode(varNode); err != nil {
