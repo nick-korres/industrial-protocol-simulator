@@ -39,17 +39,21 @@ func SetupRouter() *gin.Engine {
 			opcua.DELETE("/machines/:id/nodes/:node_id", deleteOPCUANode)
 		}
 
-		// IEC 104 routes (placeholder for future implementation)
+		// IEC 104 routes
 		iec104 := v1.Group("/iec104")
 		{
-			iec104.POST("/machines", notImplemented)
+			iec104.POST("/machines", createIEC104Machine)
+			iec104.GET("/machines", listIEC104Machines)
+			iec104.GET("/machines/:id", getIEC104Machine)
+			iec104.PATCH("/machines/:id", updateIEC104Machine)
+			iec104.DELETE("/machines/:id", deleteIEC104Machine)
+
+			// Information object configuration routes
+			iec104.GET("/machines/:id/objects", getIEC104Objects)
+			iec104.POST("/machines/:id/objects", addIEC104Objects)
+			iec104.DELETE("/machines/:id/objects/:ioa", deleteIEC104Object)
 		}
 	}
 
 	return router
-}
-
-// notImplemented returns a 501 Not Implemented response
-func notImplemented(c *gin.Context) {
-	c.JSON(501, gin.H{"error": "Not implemented yet"})
 }

@@ -3,14 +3,15 @@ module github.com/nick-korres/industrial-protocol-simulator
 go 1.25.3
 
 require (
+	github.com/awcullen/opcua v1.4.0
 	github.com/gin-gonic/gin v1.11.0
 	github.com/google/uuid v1.6.0
 	github.com/tbrandon/mbserver v0.0.0-20231208015628-36eb59221ac2
+	github.com/wendy512/iec104 v1.0.3
 	modernc.org/sqlite v1.39.1
 )
 
 require (
-	github.com/awcullen/opcua v1.4.0 // indirect
 	github.com/bytedance/sonic v1.14.0 // indirect
 	github.com/bytedance/sonic/loader v0.3.0 // indirect
 	github.com/cloudwego/base64x v0.1.6 // indirect
@@ -41,6 +42,7 @@ require (
 	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect
 	github.com/twitchyliquid64/golang-asm v0.15.1 // indirect
 	github.com/ugorji/go/codec v1.3.0 // indirect
+	github.com/wendy512/go-iecp5 v1.2.3 // indirect
 	go.uber.org/mock v0.5.0 // indirect
 	golang.org/x/arch v0.20.0 // indirect
 	golang.org/x/crypto v0.41.0 // indirect

@@ -49,3 +49,14 @@ func loadOPCUAConfig(c *gin.Context, machineID string) *models.CreateOPCUAMachin
 	}
 	return &config
 }
+
+// loadIEC104Config loads the IEC 104 configuration for a machine
+// Returns the config if successful, or nil if loading failed (error response already sent to client)
+func loadIEC104Config(c *gin.Context, machineID string) *models.CreateIEC104MachineRequest {
+	var config models.CreateIEC104MachineRequest
+	if err := store.GetMachineConfig(machineID, &config); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to load machine config"})
+		return nil
+	}
+	return &config
+}
