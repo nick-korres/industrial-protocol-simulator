@@ -5,8 +5,8 @@ type ModbusRegisterType string
 
 const (
 	ModbusCoil            ModbusRegisterType = "coil"             // Read/write bits (function codes 01, 05, 15)
-	ModbusDiscreteInput   ModbusRegisterType = "discrete_input"  // Read-only bits (function code 02)
-	ModbusInputRegister   ModbusRegisterType = "input_register"  // Read-only 16-bit (function code 04)
+	ModbusDiscreteInput   ModbusRegisterType = "discrete_input"   // Read-only bits (function code 02)
+	ModbusInputRegister   ModbusRegisterType = "input_register"   // Read-only 16-bit (function code 04)
 	ModbusHoldingRegister ModbusRegisterType = "holding_register" // Read/write 16-bit (function codes 03, 06, 16)
 )
 
@@ -30,6 +30,7 @@ type ModbusRegister struct {
 	Name         string             `json:"name" binding:"required"`
 	InitialValue interface{}        `json:"initial_value"` // Type depends on DataType
 	ReadOnly     bool               `json:"read_only"`     // Override default read/write permissions
+	Simulation   *SimulationConfig  `json:"simulation,omitempty"`
 }
 
 // CreateModbusMachineRequest represents the API request to create a Modbus machine

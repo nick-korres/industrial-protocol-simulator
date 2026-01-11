@@ -36,3 +36,18 @@ type BaseMachineRequest struct {
 	Name string `json:"name" binding:"required"`
 	Port int    `json:"port" binding:"required,min=1,max=65535"`
 }
+
+type SimulationType string
+
+const (
+	SimulationTypeNone   SimulationType = "none"
+	SimulationTypeStatic SimulationType = "static"
+	SimulationTypeRandom SimulationType = "random"
+)
+
+type SimulationConfig struct {
+	Type        string  `json:"type" binding:"required,oneof=none static random"`
+	StaticValue *uint16 `json:"staticValue,omitempty"`
+	Min         *uint16 `json:"min,omitempty"` // For random simulation
+	Max         *uint16 `json:"max,omitempty"` // For random simulation
+}

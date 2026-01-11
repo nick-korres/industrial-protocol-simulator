@@ -8,6 +8,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/nick-korres/industrial-protocol-simulator/internal/models"
 	modbusprotocol "github.com/nick-korres/industrial-protocol-simulator/internal/protocols/modbus"
+	"github.com/nick-korres/industrial-protocol-simulator/internal/simulations"
 )
 
 // getModbusRegisters handles GET /api/v1/modbus/machines/:id/registers
@@ -81,11 +82,21 @@ func addModbusRegisters(c *gin.Context) {
 	// Hot reload: Update running server if machine is running
 	if machine.Status == models.StatusRunning {
 		server, err := modbusManager.GetServer(machine.ID)
+		simEngine, engineErr := modbusManager.GetSimulationEngine(machine.ID)
 		if err == nil {
 			// Add new registers to the running server
 			for _, reg := range req.Registers {
+
 				if err := modbusprotocol.SetRegisterValue(server, reg); err != nil {
 					log.Printf("Warning: Failed to set register value: %v", err)
+				}
+				// If simulation is configured, add to engine
+				if reg.Simulation != nil && engineErr == nil {
+					key := fmt.Sprintf("%s:%d", reg.RegisterType, reg.Address)
+					strategy := simulations.CreateStrategy(*reg.Simulation)
+					if strategy != nil {
+						simEngine.AddStrategy(key, strategy)
+					}
 				}
 			}
 			log.Printf("Hot-reloaded %d new registers for machine '%s' (ID: %s)", len(req.Registers), machine.Name, machine.ID)
@@ -95,7 +106,7 @@ func addModbusRegisters(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{
-		"message": fmt.Sprintf("added %d register(s)", len(req.Registers)),
+		"message":   fmt.Sprintf("added %d register(s)", len(req.Registers)),
 		"registers": req.Registers,
 	})
 }
@@ -148,6 +159,13 @@ func deleteModbusRegister(c *gin.Context) {
 	// Hot reload: Clear register in running server if machine is running
 	if machine.Status == models.StatusRunning {
 		server, err := modbusManager.GetServer(machine.ID)
+		simEngine, engineErr := modbusManager.GetSimulationEngine(machine.ID)
+		if engineErr == nil {
+			// Remove from simulation engine if exists
+			key := fmt.Sprintf("%s:%d", registerType, addr)
+			simEngine.RemoveStrategy(key)
+		}
+
 		if err == nil {
 			// Clear the register value (set to 0/false)
 			switch registerType {
