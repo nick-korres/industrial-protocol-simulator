@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
@@ -14,14 +15,17 @@ import (
 
 func main() {
 	log.Println("Industrial Protocol Simulator starting...")
+	const dataDir = "./data"
 
 	// Create data directory if it doesn't exist
-	if err := os.MkdirAll("./data", 0755); err != nil {
+	if err := os.MkdirAll(dataDir, 0755); err != nil {
 		log.Fatalf("Failed to create data directory: %v", err)
 	}
 
+	dbFile := filepath.Join(dataDir, "simulator.db")
+
 	// Initialize API dependencies (storage, server managers)
-	if err := api.Initialize("./data/simulator.db"); err != nil {
+	if err := api.Initialize(dbFile); err != nil {
 		log.Fatalf("Failed to initialize: %v", err)
 	}
 
